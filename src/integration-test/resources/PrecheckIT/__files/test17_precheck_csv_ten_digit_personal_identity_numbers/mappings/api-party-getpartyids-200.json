@@ -1,0 +1,25 @@
+{
+	"request": {
+		"method": "POST",
+		"url": "/api-party/2281/PRIVATE/partyIds",
+		"bodyPatterns": [
+			{
+				"equalToJson": [
+					"198001062382",
+					"198001072381",
+					"191501012399",
+					"198001082390",
+					"198001092389"
+				],
+				"ignoreArrayOrder": true
+			}
+		]
+	},
+	"response": {
+		"status": 200,
+		"headers": {
+			"Content-Type": "application/json"
+		},
+		"bodyFileName": "test17_precheck_csv_ten_digit_personal_identity_numbers/responses/api-party-getpartyids.json"
+	}
+}
