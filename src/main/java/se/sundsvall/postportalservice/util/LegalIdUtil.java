@@ -2,6 +2,7 @@ package se.sundsvall.postportalservice.util;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.Year;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
@@ -16,8 +17,29 @@ public final class LegalIdUtil {
 	private static final String ORG_NUMBER_PREFIX = "16";
 	private static final int PERSON_ID_LENGTH = 12;
 	private static final int ADULT_AGE = 18;
+	private static final int CENTENARIAN_AGE = 100;
+	private static final char CENTENARIAN_SEPARATOR = '+';
 
 	private LegalIdUtil() {}
+
+	/**
+	 * Expand a validated 10-digit personal identity number (optional '-' or '+' between digit 6 and 7) to 12 digits. A
+	 * '+' picks the latest birth year at least 100 years back, otherwise the latest at least 18 years back.
+	 *
+	 * @param  legalId the 10-digit personal identity number, validated by the caller
+	 * @return         the 12-digit personal identity number without separator
+	 */
+	public static String toPersonalIdentityNumber(final String legalId) {
+		return toPersonalIdentityNumber(legalId, Year.now(ZoneId.systemDefault()));
+	}
+
+	static String toPersonalIdentityNumber(final String legalId, final Year currentYear) {
+		final var minAge = legalId.indexOf(CENTENARIAN_SEPARATOR) >= 0 ? CENTENARIAN_AGE : ADULT_AGE;
+		final var digits = legalId.replaceAll("[-+]", "");
+		final var maxBirthYear = currentYear.getValue() - minAge;
+		final var birthYear = maxBirthYear - Math.floorMod(maxBirthYear - Integer.parseInt(digits.substring(0, 2)), 100);
+		return birthYear + digits.substring(2);
+	}
 
 	/**
 	 * Check whether the given id is a Swedish organization number.

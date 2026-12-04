@@ -1,8 +1,10 @@
 package se.sundsvall.postportalservice.util;
 
 import java.time.LocalDate;
+import java.time.Year;
 import java.time.format.DateTimeFormatter;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -33,6 +35,31 @@ class LegalIdUtilTest {
 	@MethodSource("toOrgNumberProvider")
 	void testToOrgNumber(String testName, String legalId, String expectedResult) {
 		assertThat(LegalIdUtil.toOrgNumber(legalId)).isEqualTo(expectedResult);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("toPersonalIdentityNumberProvider")
+	void testToPersonalIdentityNumber(String testName, String legalId, int currentYear, String expectedResult) {
+		assertThat(LegalIdUtil.toPersonalIdentityNumber(legalId, Year.of(currentYear))).isEqualTo(expectedResult);
+	}
+
+	@Test
+	void testToPersonalIdentityNumberUsesCurrentYear() {
+		assertThat(LegalIdUtil.toPersonalIdentityNumber("800101-1234")).isEqualTo("198001011234");
+	}
+
+	public static Stream<Arguments> toPersonalIdentityNumberProvider() {
+		return Stream.of(
+			Arguments.of("Exactly 18 years old", "0801011234", 2026, "200801011234"),
+			Arguments.of("Younger than 18 is put in previous century", "0901011234", 2026, "190901011234"),
+			Arguments.of("Centenarian without '+'", "1801011234", 2026, "191801011234"),
+			Arguments.of("Adult without separator", "8001011234", 2026, "198001011234"),
+			Arguments.of("Adult with hyphen", "800101-1234", 2026, "198001011234"),
+			Arguments.of("'+' separator", "150101+1234", 2026, "191501011234"),
+			Arguments.of("'+' separator, exactly 100 years old", "260101+1234", 2026, "192601011234"),
+			Arguments.of("'+' separator with year after current year minus 100", "270101+1234", 2026, "182701011234"),
+			Arguments.of("Coordination number", "800161-1234", 2026, "198001611234"),
+			Arguments.of("Century boundary moves with current year", "0901011234", 2027, "200901011234"));
 	}
 
 	public static Stream<Arguments> toOrgNumberProvider() {
