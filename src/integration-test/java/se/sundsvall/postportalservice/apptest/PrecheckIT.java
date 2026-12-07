@@ -214,4 +214,16 @@ class PrecheckIT extends AbstractAppTest {
 			.withExpectedResponse(RESPONSE_FILE)
 			.sendRequestAndVerifyResponse();
 	}
+
+	@Test
+	void test17_precheck_csv_ten_digit_personal_identity_numbers() throws FileNotFoundException {
+		setupCall()
+			.withServicePath("/2281/precheck/csv")
+			.withHttpMethod(POST)
+			.withContentType(MULTIPART_FORM_DATA)
+			.withRequestFile("csv-file", "legalIds.csv")
+			.withExpectedResponseStatus(OK)
+			.withExpectedResponse(RESPONSE_FILE)
+			.sendRequestAndVerifyResponse();
+	}
 }

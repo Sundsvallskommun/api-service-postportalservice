@@ -91,15 +91,56 @@ class CsvUtilTest {
 	}
 
 	@Test
-	void parseLetterCsvRejectsTenDigitEnskildFirma() throws IOException {
-		final var csv = "Identitetsnummer\n5513456789\n";
+	void parseLetterCsvExpandsTenDigitEnskildFirma() throws IOException {
+		final var csv = "Identitetsnummer\n5503456789\n";
+		var multipartFileMock = mock(MultipartFile.class);
+		when(multipartFileMock.getInputStream()).thenReturn(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+
+		var result = CsvUtil.parseLetterCsv(multipartFileMock);
+
+		assertThat(result.privateIds()).containsExactlyInAnyOrderEntriesOf(Map.of("195503456789", 1));
+		assertThat(result.enterpriseIds()).isEmpty();
+	}
+
+	@Test
+	void parseLetterCsvExpandsTenDigitPersonalIdentityNumbers() throws IOException {
+		final var csv = "Personnummer\n800101-2391\n8001022382\n150101+2399\n";
+		var multipartFileMock = mock(MultipartFile.class);
+		when(multipartFileMock.getInputStream()).thenReturn(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+
+		var result = CsvUtil.parseLetterCsv(multipartFileMock);
+
+		assertThat(result.privateIds()).containsExactlyInAnyOrderEntriesOf(Map.of(
+			"198001012391", 1,
+			"198001022382", 1,
+			"191501012399", 1));
+		assertThat(result.enterpriseIds()).isEmpty();
+	}
+
+	@Test
+	void parseLetterCsvMergesTenAndTwelveDigitDuplicates() throws IOException {
+		final var csv = "Personnummer\n198001012391\n800101-2391\n";
+		var multipartFileMock = mock(MultipartFile.class);
+		when(multipartFileMock.getInputStream()).thenReturn(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+
+		var result = CsvUtil.parseLetterCsv(multipartFileMock);
+
+		assertThat(result.privateIds()).containsExactlyInAnyOrderEntriesOf(Map.of("198001012391", 2));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"552345+6789", "19800101+2391"
+	})
+	void parseLetterCsvRejectsPlusSeparatorOutsideTenDigitPersonalIdentityNumber(final String value) throws IOException {
+		final var csv = "Identitetsnummer\n" + value + "\n";
 		var multipartFileMock = mock(MultipartFile.class);
 		when(multipartFileMock.getInputStream()).thenReturn(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
 
 		assertThatThrownBy(() -> CsvUtil.parseLetterCsv(multipartFileMock))
 			.isInstanceOf(Problem.class)
-			.hasMessageContaining("sole proprietors")
-			.hasMessageContaining("12-digit personal identity number");
+			.hasMessageContaining("Invalid CSV format")
+			.hasMessageEndingWith("Invalid entry: " + value);
 	}
 
 	@Test
