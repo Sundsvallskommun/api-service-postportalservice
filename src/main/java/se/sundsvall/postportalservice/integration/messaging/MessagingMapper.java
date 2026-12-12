@@ -62,6 +62,7 @@ public final class MessagingMapper {
 		return new SmsRequest()
 			.sender(messageEntity.getDisplayName())
 			.message(messageEntity.getBody())
+			.priority(SmsRequest.PriorityEnum.HIGH)
 			.department(messageEntity.getDepartment().getName())
 			.mobileNumber(recipientEntity.getPhoneNumber())
 			.party(new SmsRequestParty().partyId(recipientEntity.getPartyId()));
