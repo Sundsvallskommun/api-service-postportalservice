@@ -35,6 +35,7 @@ class MessagingMapperTest {
 
 		var result = MessagingMapper.toSmsRequest(messageEntity, recipientEntity);
 		assertThat(result).isInstanceOf(SmsRequest.class);
+		assertThat(result.getPriority()).isEqualTo(SmsRequest.PriorityEnum.HIGH);
 	}
 
 	@Test
